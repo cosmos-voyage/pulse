@@ -4,7 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulse · 网络测速与宽带遥测</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/styles.css?v=2" />
   </head>
   <body>
     <div class="ambient-bg" aria-hidden="true">
@@ -82,6 +84,8 @@
                 </div>
               </div>
 
+              <div id="home-tier-banner" class="tier-banner" hidden></div>
+
               <div class="progress-track" aria-hidden="true">
                 <div id="test-progress-bar" class="progress-fill"></div>
               </div>
@@ -136,7 +140,10 @@
 
           <div class="metric-grid">
             <article class="card metric-card">
-              <div class="metric-label">下载速率</div>
+              <div class="metric-head-inline">
+                <span class="metric-label">下载速率</span>
+                <span id="res-down-tier" class="tier-pill" hidden></span>
+              </div>
               <div class="metric-value metric-down"><span id="res-down">--</span><small>Mbps</small></div>
               <div class="metric-foot" id="res-down-sub">等待测试</div>
             </article>
@@ -207,6 +214,7 @@
           <div class="monitor-toolbar card">
             <div class="toolbar-meta">
               <span class="pill pill-safe">已绕过本机代理直连</span>
+              <span id="mon-tier-pill" class="pill pill-accent" hidden></span>
               <span id="scheduler-meta" class="meta-text">下次巡检：--</span>
             </div>
             <div class="toolbar-actions">
@@ -221,7 +229,10 @@
 
           <div class="metric-grid monitor-kpis">
             <article class="card metric-card">
-              <div class="metric-label">最新外网下行</div>
+              <div class="metric-head-inline">
+                <span class="metric-label">最新外网下行</span>
+                <span id="mon-down-tier" class="tier-pill" hidden></span>
+              </div>
               <div class="metric-value metric-down"><span id="mon-down">--</span><small>Mbps</small></div>
               <div class="metric-foot" id="mon-down-foot">均值 -- Mbps</div>
             </article>
@@ -407,6 +418,6 @@
 
     <div id="toast" class="toast" hidden></div>
 
-    <script type="module" src="/js/app.js"></script>
+    <script type="module" src="/js/app.js?v=2"></script>
   </body>
 </html>

@@ -1,3 +1,5 @@
+import { estimateBroadbandTier } from "./broadband.js?v=2";
+
 function formatTimestamp(ts) {
   const d = new Date(ts);
   const p = (n) => String(n).padStart(2, "0");
@@ -69,7 +71,8 @@ export function exportResultCardPng(result, clientInfo = {}) {
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "500 15px -apple-system, 'Segoe UI', 'PingFang SC', sans-serif";
-  ctx.fillText("到家测速成绩单", 142, 80);
+  const tier = estimateBroadbandTier(result.downloadMbps);
+  ctx.fillText(tier ? `到家测速成绩单 · ${tier.label}` : "到家测速成绩单", 142, 80);
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#94a3b8";
@@ -136,8 +139,9 @@ export function exportResultCardPng(result, clientInfo = {}) {
   ctx.fillStyle = "#94a3b8";
   ctx.font = "500 13px -apple-system, 'Segoe UI', 'PingFang SC', sans-serif";
   const mb = (result.bytesUsed / (1024 * 1024)).toFixed(1);
+  const tierFooter = tier ? `   ·   ${tier.shortLabel}` : "";
   ctx.fillText(
-    `节点：${clientInfo.nodeLabel || "DEV_ORIGIN"}   ·   抖动：${result.jitterMs} ms   ·   流量：${mb} MB`,
+    `节点：${clientInfo.nodeLabel || "DEV_ORIGIN"}   ·   抖动：${result.jitterMs} ms   ·   流量：${mb} MB${tierFooter}`,
     60,
     410,
   );

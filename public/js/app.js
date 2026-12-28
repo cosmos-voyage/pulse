@@ -9,8 +9,9 @@ import {
   triggerLatencyCheck,
   triggerManualRun,
 } from "./api.js";
+import { estimateBroadbandTier } from "./broadband.js?v=2";
 import { createGaugeRenderer, renderLiveWave, renderTrendChart } from "./charts.js";
-import { downloadJson, exportResultCardPng } from "./export-card.js";
+import { downloadJson, exportResultCardPng } from "./export-card.js?v=2";
 import { runHomeSpeedtest } from "./home-test.js";
 
 const LOCAL_HISTORY_KEY = "pulse_local_history_v1";
@@ -151,8 +152,18 @@ function renderLocalHistory() {
 
 function renderHomeResult(r) {
   state.lastResult = r;
+  const tier = estimateBroadbandTier(r.downloadMbps);
+  const tierPill = $("#res-down-tier");
+  if (tier) {
+    tierPill.textContent = tier.shortLabel;
+    tierPill.hidden = false;
+  } else {
+    tierPill.hidden = true;
+  }
   $("#res-down").textContent = String(r.downloadMbps);
-  $("#res-down-sub").textContent = `${(r.downloadMbps / 8).toFixed(2)} MB/s`;
+  $("#res-down-sub").textContent = tier
+    ? `${(r.downloadMbps / 8).toFixed(2)} MB/s · ${tier.label}`
+    : `${(r.downloadMbps / 8).toFixed(2)} MB/s`;
   $("#res-up").textContent = String(r.uploadMbps);
   $("#res-up-sub").textContent = `${(r.uploadMbps / 8).toFixed(2)} MB/s`;
   $("#res-ping").textContent = String(r.pingMs);
@@ -185,6 +196,7 @@ async function handleStartOrStop() {
   btn.classList.add("is-stop");
   $("#export-png-btn").disabled = true;
   $("#export-json-btn").disabled = true;
+  $("#home-tier-banner").hidden = true;
   renderLiveWave($("#live-wave-svg"), [], []);
 
   let latestDown = [];
@@ -218,6 +230,15 @@ async function handleStartOrStop() {
         }
       },
     });
+
+    const resultTier = estimateBroadbandTier(result.downloadMbps);
+    const tierBanner = $("#home-tier-banner");
+    if (resultTier) {
+      tierBanner.textContent = `⚡ ${resultTier.label} · 约 ${resultTier.mbPerSec} MB/s`;
+      tierBanner.hidden = false;
+    } else {
+      tierBanner.hidden = true;
+    }
 
     $("#gauge-value").textContent = result.downloadMbps.toFixed(1);
     $("#gauge-unit").textContent = "Mbps";
@@ -301,6 +322,19 @@ function renderMonitorSummary(summary) {
   }
 
   // KPIs
+  const latestTier = estimateBroadbandTier(latest?.downloadMbps);
+  const monTierPill = $("#mon-tier-pill");
+  const monDownTier = $("#mon-down-tier");
+  if (latestTier) {
+    monTierPill.textContent = `⚡ ${latestTier.label}`;
+    monTierPill.hidden = false;
+    monDownTier.textContent = latestTier.shortLabel;
+    monDownTier.hidden = false;
+  } else {
+    monTierPill.hidden = true;
+    monDownTier.hidden = true;
+  }
+
   $("#mon-down").textContent = latest?.downloadMbps ?? "--";
   $("#mon-down-foot").textContent = `周期均值 ${stats.avgDownMbps ?? "--"} Mbps · 最低 ${stats.minDownMbps ?? "--"}`;
   $("#mon-up").textContent = latest?.uploadMbps ?? "--";
@@ -506,11 +540,13 @@ function bindEvents() {
         state.latestLatencyTargets = res.run.latencyMatrix;
       }
       await refreshMonitor();
+      const runTier = estimateBroadbandTier(res.run?.downloadMbps);
+      const tierSuffix = runTier ? `（${runTier.label}）` : "";
       showToast(
         res.run?.status === "ok"
-          ? `巡检完成：下行 ${res.run.downloadMbps ?? "--"} / 上行 ${res.run.uploadMbps ?? "--"} Mbps`
+          ? `巡检完成：下行 ${res.run.downloadMbps ?? "--"} Mbps${tierSuffix} / 上行 ${res.run.uploadMbps ?? "--"} Mbps`
           : `巡检结束但出错：${res.run?.errorMessage || "未知错误"}`,
-        3500,
+        3800,
       );
     } catch (err) {
       showToast(`巡检失败：${err.message}`, 3500);
