@@ -1,0 +1,57 @@
+# Pulse Nginx reverse-proxy template (DEV_ORIGIN / production HTTPS)
+# IMPORTANT:
+#   - proxy_buffering off; and proxy_request_buffering off; are REQUIRED so
+#     download/upload throughput and Bufferbloat readings are not distorted.
+#   - gzip off; on /api/speedtest/ prevents compression overhead on payloads.
+#   - Adjust server_name, ssl_certificate, ssl_certificate_key, and upstream port as needed.
+
+upstream pulse_backend {
+    server 127.0.0.1:3040;
+    keepalive 32;
+}
+
+server {
+    listen 25443 ssl;
+    http2 on;
+    server_name speed.cosmos-voyage.top;
+
+    ssl_certificate     C:/ST/CA_certs/_.cosmos-voyage.top.cer;
+    ssl_certificate_key C:/ST/CA_certs/_.cosmos-voyage.top.key;
+
+    # Allow 32 MiB upload chunks (client defaults to 4 MiB chunks)
+    client_max_body_size 32M;
+
+    # Critical speedtest endpoints: zero buffering, zero gzip, generous timeouts
+    location /api/speedtest/ {
+        proxy_pass http://pulse_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_buffering off;
+        proxy_request_buffering off;
+        gzip off;
+        proxy_cache off;
+
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    # Standard API and static assets
+    location / {
+        proxy_pass http://pulse_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}

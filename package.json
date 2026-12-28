@@ -1,0 +1,26 @@
+{
+  "name": "pulse",
+  "version": "0.1.0",
+  "description": "Lightweight self-hosted network speedtest & home broadband monitor (Bufferbloat, multi-target latency matrix, SQLite trend history)",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cosmos-voyage/pulse.git"
+  },
+  "homepage": "https://github.com/cosmos-voyage/pulse",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/server/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm run build && node --test dist/tests/*.test.js"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0"
+  }
+}

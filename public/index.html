@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pulse · 网络测速与宽带遥测</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="ambient-bg" aria-hidden="true">
+      <div class="ambient-orb orb-1"></div>
+      <div class="ambient-orb orb-2"></div>
+      <div class="ambient-grid"></div>
+    </div>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <path
+                d="M3 15.5h4.2l2.6-7.2 4.3 12.6 3.5-8.6 2.2 3.2H25"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <h1>Pulse</h1>
+            <span>网络测速与宽带遥测</span>
+          </div>
+        </div>
+
+        <nav class="tab-nav" role="tablist" aria-label="主功能切换">
+          <button class="tab-btn is-active" role="tab" data-tab="home" aria-selected="true">
+            到家测速
+          </button>
+          <button class="tab-btn" role="tab" data-tab="monitor" aria-selected="false">
+            宽带巡检
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span id="engine-pill" class="pill pill-muted" title="当前外网测速引擎状态">引擎检测中</span>
+          <button id="auth-btn" class="pill pill-action" type="button" title="管理口令状态">
+            只读
+          </button>
+          <button id="theme-btn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- View 1: 到家测速 -->
+        <section id="view-home" class="view is-active" aria-label="到家测速">
+          <div class="home-hero-grid">
+            <div class="card gauge-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">客户端 ↔ 本机节点</span>
+                  <h2 class="card-title">链路吞吐与响应测试</h2>
+                </div>
+                <div class="stream-selector" role="group" aria-label="并发档位">
+                  <button type="button" class="seg-btn" data-profile="light">轻量 4 流</button>
+                  <button type="button" class="seg-btn is-active" data-profile="standard">标准 6 流</button>
+                  <button type="button" class="seg-btn" data-profile="heavy">满载 8 流</button>
+                </div>
+              </div>
+
+              <div class="gauge-stage">
+                <svg id="gauge-svg" class="gauge-svg" viewBox="0 0 320 250" role="img" aria-label="实时速率仪表盘"></svg>
+                <div class="gauge-readout">
+                  <span id="phase-badge" class="phase-badge">就绪</span>
+                  <div id="gauge-value" class="gauge-value">0.0</div>
+                  <div id="gauge-unit" class="gauge-unit">Mbps</div>
+                  <div id="gauge-sub" class="gauge-sub">点击下方按钮开始测速</div>
+                </div>
+              </div>
+
+              <div class="progress-track" aria-hidden="true">
+                <div id="test-progress-bar" class="progress-fill"></div>
+              </div>
+
+              <div class="hero-actions">
+                <button id="start-test-btn" class="btn btn-primary btn-lg" type="button">
+                  开始测速
+                </button>
+                <button id="export-png-btn" class="btn btn-secondary" type="button" disabled>
+                  导出 PNG 成绩单
+                </button>
+                <button id="export-json-btn" class="btn btn-ghost" type="button" disabled>
+                  导出 JSON
+                </button>
+              </div>
+            </div>
+
+            <div class="card wave-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">实时采样</span>
+                  <h2 class="card-title">速率波形曲线</h2>
+                </div>
+                <div class="legend">
+                  <span class="legend-item"><i class="dot dot-down"></i>下行</span>
+                  <span class="legend-item"><i class="dot dot-up"></i>上行</span>
+                </div>
+              </div>
+              <div class="wave-container">
+                <svg id="live-wave-svg" class="wave-svg" viewBox="0 0 560 220" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="client-strip">
+                <div class="info-chip">
+                  <span class="chip-label">节点</span>
+                  <strong id="info-node">--</strong>
+                </div>
+                <div class="info-chip">
+                  <span class="chip-label">你的 IP</span>
+                  <strong id="info-ip">--</strong>
+                </div>
+                <div class="info-chip">
+                  <span class="chip-label">协议</span>
+                  <strong id="info-http">--</strong>
+                </div>
+                <div class="info-chip">
+                  <span class="chip-label">流量消耗</span>
+                  <strong id="info-bytes">0 MB</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <article class="card metric-card">
+              <div class="metric-label">下载速率</div>
+              <div class="metric-value metric-down"><span id="res-down">--</span><small>Mbps</small></div>
+              <div class="metric-foot" id="res-down-sub">等待测试</div>
+            </article>
+            <article class="card metric-card">
+              <div class="metric-label">上传速率</div>
+              <div class="metric-value metric-up"><span id="res-up">--</span><small>Mbps</small></div>
+              <div class="metric-foot" id="res-up-sub">等待测试</div>
+            </article>
+            <article class="card metric-card">
+              <div class="metric-label">空载延迟 / 抖动</div>
+              <div class="metric-value"><span id="res-ping">--</span><small>ms</small></div>
+              <div class="metric-foot">抖动 <span id="res-jitter">--</span> ms · P90 <span id="res-p90">--</span> ms</div>
+            </article>
+            <article class="card metric-card bufferbloat-card">
+              <div class="metric-head-inline">
+                <span class="metric-label">Bufferbloat 评级</span>
+                <span id="bb-grade-pill" class="grade-pill grade-none">--</span>
+              </div>
+              <div class="bb-bars">
+                <div class="bb-row">
+                  <span>下行负载 Δ</span>
+                  <div class="bb-track"><div id="bb-bar-down" class="bb-fill bb-down"></div></div>
+                  <strong id="bb-delta-down">--</strong>
+                </div>
+                <div class="bb-row">
+                  <span>上行负载 Δ</span>
+                  <div class="bb-track"><div id="bb-bar-up" class="bb-fill bb-up"></div></div>
+                  <strong id="bb-delta-up">--</strong>
+                </div>
+              </div>
+              <div class="metric-foot" id="bb-summary">满载时延迟增量越低越流畅</div>
+            </article>
+          </div>
+
+          <section class="card history-local-card">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">浏览器本地</span>
+                <h2 class="card-title">最近测速记录</h2>
+              </div>
+              <button id="clear-local-history-btn" class="btn btn-ghost btn-sm" type="button">
+                清空记录
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>下行 (Mbps)</th>
+                    <th>上行 (Mbps)</th>
+                    <th>空载延迟</th>
+                    <th>抖动</th>
+                    <th>Bufferbloat</th>
+                    <th>流量</th>
+                  </tr>
+                </thead>
+                <tbody id="local-history-body">
+                  <tr><td colspan="7" class="empty-cell">还没有本地测速记录，点上方「开始测速」试一下吧</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- View 2: 宽带巡检 -->
+        <section id="view-monitor" class="view" aria-label="宽带巡检">
+          <div class="monitor-toolbar card">
+            <div class="toolbar-meta">
+              <span class="pill pill-safe">已绕过本机代理直连</span>
+              <span id="scheduler-meta" class="meta-text">下次巡检：--</span>
+            </div>
+            <div class="toolbar-actions">
+              <button id="run-monitor-btn" class="btn btn-primary btn-sm" type="button">
+                立即巡检
+              </button>
+              <button id="open-settings-btn" class="btn btn-secondary btn-sm" type="button">
+                巡检配置
+              </button>
+            </div>
+          </div>
+
+          <div class="metric-grid monitor-kpis">
+            <article class="card metric-card">
+              <div class="metric-label">最新外网下行</div>
+              <div class="metric-value metric-down"><span id="mon-down">--</span><small>Mbps</small></div>
+              <div class="metric-foot" id="mon-down-foot">均值 -- Mbps</div>
+            </article>
+            <article class="card metric-card">
+              <div class="metric-label">最新外网上行</div>
+              <div class="metric-value metric-up"><span id="mon-up">--</span><small>Mbps</small></div>
+              <div class="metric-foot" id="mon-up-foot">均值 -- Mbps</div>
+            </article>
+            <article class="card metric-card">
+              <div class="metric-label">最新外网延迟</div>
+              <div class="metric-value"><span id="mon-ping">--</span><small>ms</small></div>
+              <div class="metric-foot" id="mon-ping-foot">均值 -- ms</div>
+            </article>
+            <article class="card metric-card">
+              <div class="metric-label">周期异常次数</div>
+              <div class="metric-value" id="mon-anomaly-wrap"><span id="mon-anomaly">0</span><small>次</small></div>
+              <div class="metric-foot" id="mon-anomaly-foot">基准 -- / -- Mbps</div>
+            </article>
+          </div>
+
+          <div class="monitor-main-grid">
+            <article class="card trend-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">SQLite 历史趋势</span>
+                  <h2 class="card-title">宽带波动与掉速标记</h2>
+                </div>
+                <div class="stream-selector" role="group" aria-label="时间范围">
+                  <button type="button" class="range-btn" data-range="24h">24h</button>
+                  <button type="button" class="range-btn is-active" data-range="7d">7d</button>
+                  <button type="button" class="range-btn" data-range="30d">30d</button>
+                  <button type="button" class="range-btn" data-range="all">全部</button>
+                </div>
+              </div>
+              <div class="trend-wrap">
+                <svg id="trend-chart-svg" class="trend-svg" viewBox="0 0 760 280"></svg>
+                <div id="trend-tooltip" class="chart-tooltip" hidden></div>
+              </div>
+              <div class="trend-legend">
+                <span class="legend-item"><i class="dot dot-down"></i>下行速率</span>
+                <span class="legend-item"><i class="dot dot-up"></i>上行速率</span>
+                <span class="legend-item"><i class="dash-sample"></i>异常阈值线</span>
+                <span class="legend-item"><i class="dot dot-danger"></i>掉速异常</span>
+              </div>
+            </article>
+
+            <article class="card latency-card">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">多目标直连探测</span>
+                  <h2 class="card-title">国内 / 海外延迟矩阵</h2>
+                </div>
+                <button id="refresh-latency-btn" class="btn btn-secondary btn-sm" type="button">
+                  刷新延迟
+                </button>
+              </div>
+              <div id="latency-matrix-list" class="latency-list">
+                <div class="empty-cell">尚无延迟探测数据</div>
+              </div>
+            </article>
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">巡检记录</span>
+                <h2 class="card-title">外网测速历史</h2>
+              </div>
+              <button id="export-monitor-json-btn" class="btn btn-ghost btn-sm" type="button">
+                导出当前周期 JSON
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>触发</th>
+                    <th>引擎 / 节点</th>
+                    <th>下行</th>
+                    <th>上行</th>
+                    <th>延迟 / 抖动</th>
+                    <th>状态</th>
+                    <th>流量</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="monitor-history-body">
+                  <tr><td colspan="9" class="empty-cell">暂无巡检记录，点「立即巡检」开始第一次采样</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="auth-modal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-head">
+          <h3 id="auth-modal-title">管理口令验证</h3>
+          <button type="button" class="icon-btn modal-close" data-close="auth-modal" aria-label="关闭">×</button>
+        </div>
+        <form id="auth-form" class="modal-body">
+          <p class="modal-desc">输入服务端配置的 <code>ADMIN_PASSWORD</code> 解锁外网巡检触发、延迟刷新与参数配置。</p>
+          <label class="field">
+            <span>管理口令</span>
+            <input id="auth-password-input" type="password" autocomplete="current-password" placeholder="请输入管理口令" required />
+          </label>
+          <p id="auth-error" class="form-error" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" data-close="auth-modal">取消</button>
+            <button type="submit" class="btn btn-primary">解锁</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop" hidden>
+      <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="modal-head">
+          <h3 id="settings-modal-title">宽带巡检与基准配置</h3>
+          <button type="button" class="icon-btn modal-close" data-close="settings-modal" aria-label="关闭">×</button>
+        </div>
+        <form id="settings-form" class="modal-body">
+          <div class="form-grid">
+            <label class="field field-toggle">
+              <span>启用后台定时巡检</span>
+              <input id="set-enabled" type="checkbox" />
+            </label>
+            <label class="field">
+              <span>巡检间隔（分钟，15~1440）</span>
+              <input id="set-interval" type="number" min="15" max="1440" required />
+            </label>
+            <label class="field">
+              <span>签约下行基准（Mbps）</span>
+              <input id="set-base-down" type="number" min="1" max="20000" required />
+            </label>
+            <label class="field">
+              <span>签约上行基准（Mbps）</span>
+              <input id="set-base-up" type="number" min="1" max="10000" required />
+            </label>
+            <label class="field">
+              <span>掉速异常阈值（%）</span>
+              <input id="set-threshold" type="number" min="10" max="100" required />
+            </label>
+            <label class="field">
+              <span>历史保留天数（0 为永久）</span>
+              <input id="set-retention" type="number" min="0" max="3650" required />
+            </label>
+            <label class="field">
+              <span>单向巡检时长（秒，3~20）</span>
+              <input id="set-duration" type="number" min="3" max="20" required />
+            </label>
+            <label class="field">
+              <span>外网测速引擎偏好</span>
+              <select id="set-engine">
+                <option value="auto">自动（优先 Ookla CLI，其次自定义，再 Cloudflare）</option>
+                <option value="ookla">Ookla CLI（未安装时回退 Cloudflare）</option>
+                <option value="cloudflare">Built-in Cloudflare 直连</option>
+                <option value="custom">自定义 HTTP 测速源</option>
+              </select>
+            </label>
+            <label class="field field-full">
+              <span>自定义下行测速 URL（可选，支持国内高速 CDN 文件）</span>
+              <input id="set-custom-down" type="url" placeholder="https://example.com/speedtest/50mb.bin" />
+            </label>
+            <label class="field field-full">
+              <span>自定义上行测速 URL（可选）</span>
+              <input id="set-custom-up" type="url" placeholder="https://example.com/speedtest/upload" />
+            </label>
+          </div>
+          <p id="settings-error" class="form-error" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" data-close="settings-modal">取消</button>
+            <button type="submit" class="btn btn-primary">保存配置</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
