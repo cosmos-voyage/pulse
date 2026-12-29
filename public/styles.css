@@ -1030,6 +1030,21 @@ body {
 }
 
 @media (max-width: 600px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .ambient-orb {
+    filter: blur(64px);
+  }
+
+  .topbar,
+  .card,
+  .toast {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
   .app-shell {
     padding: 12px 12px 32px;
   }
@@ -1072,4 +1087,21 @@ body {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Subtle 1px starlight top rim on cards */
+.card {
+  position: relative;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.55) 35%, rgba(251, 191, 36, 0.45) 70%, transparent 100%);
+  opacity: 0.7;
 }
